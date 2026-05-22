@@ -4,6 +4,7 @@
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ════════════════════
    1. INTRO SCREEN
@@ -56,7 +57,7 @@ function revealHero() {
    ════════════════════ */
 (function initCanvas() {
     const canvas = document.getElementById('heroCanvas');
-    if (!canvas) return;
+    if (!canvas || prefersReducedMotion()) return;
     const ctx = canvas.getContext('2d');
 
     const C_CYAN   = [0, 212, 255];
@@ -141,12 +142,21 @@ function revealHero() {
         }
     }
 
+    let active = true;
     function tick() {
+        if (!active) return;
         ctx.clearRect(0, 0, W, H);
         particles.forEach(p => { p.update(); p.draw(); });
         connect();
         requestAnimationFrame(tick);
     }
+
+    const visObs = new IntersectionObserver(([entry]) => {
+        const wasActive = active;
+        active = entry.isIntersecting;
+        if (!wasActive && active) requestAnimationFrame(tick);
+    }, { threshold: 0 });
+    visObs.observe(canvas);
 
     const ro = new ResizeObserver(() => { resize(); build(); });
     ro.observe(canvas.parentElement);
@@ -160,7 +170,7 @@ function revealHero() {
    ════════════════════ */
 (function initCursor() {
     const el = document.getElementById('cursorGlow');
-    if (!el || window.matchMedia('(pointer:coarse)').matches) {
+    if (!el || window.matchMedia('(pointer:coarse)').matches || prefersReducedMotion()) {
         el?.remove();
         return;
     }
@@ -181,7 +191,7 @@ function revealHero() {
    ════════════════════ */
 (function initParallax() {
     const content = document.querySelector('.hero__content');
-    if (!content || window.matchMedia('(pointer:coarse)').matches) return;
+    if (!content || window.matchMedia('(pointer:coarse)').matches || prefersReducedMotion()) return;
 
     let tx = 0, ty = 0, cx = 0, cy = 0;
     const STRENGTH = 18;
@@ -231,6 +241,12 @@ function revealHero() {
 
     links?.querySelectorAll('a').forEach(a => {
         a.addEventListener('click', () => links.classList.remove('open'));
+    });
+
+    document.addEventListener('click', e => {
+        if (links?.classList.contains('open') && !nav.contains(e.target)) {
+            links.classList.remove('open');
+        }
     });
 })();
 
@@ -320,7 +336,7 @@ function revealHero() {
    11. 3D CARD TILT
    ════════════════════ */
 (function initTilt() {
-    if (window.matchMedia('(pointer:coarse)').matches) return;
+    if (window.matchMedia('(pointer:coarse)').matches || prefersReducedMotion()) return;
 
     document.querySelectorAll('.service-card').forEach(card => {
         let tx = 0, ty = 0, cx = 0, cy = 0;
@@ -357,7 +373,7 @@ function revealHero() {
    12. MAGNETIC BUTTONS
    ════════════════════ */
 (function initMagnetic() {
-    if (window.matchMedia('(pointer:coarse)').matches) return;
+    if (window.matchMedia('(pointer:coarse)').matches || prefersReducedMotion()) return;
 
     document.querySelectorAll('.btn--primary, .btn--outline').forEach(btn => {
         btn.addEventListener('mousemove', e => {
